@@ -27,7 +27,7 @@ Use Python 3.10 through 3.12 and initialize the submodule:
 ```bash
 git submodule update --init --recursive
 python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip "setuptools<82" wheel
+.venv/bin/python -m pip install --upgrade pip "setuptools<81" wheel
 .venv/bin/pip install -r requirements-xpu.txt
 ```
 
