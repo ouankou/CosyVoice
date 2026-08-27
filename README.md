@@ -108,6 +108,10 @@
     sudo yum install sox sox-devel
     ```
 
+#### Intel GPU (XPU) inference
+
+The `codex/intel-xpu` branch supports inference on Intel GPUs through official PyTorch XPU wheels. See [docs/INTEL_XPU.md](docs/INTEL_XPU.md) for the supported boundary, installation steps, and end-to-end validation requirements.
+
 ### Model download
 
 We strongly recommend that you download our pretrained `Fun-CosyVoice3-0.5B` `CosyVoice2-0.5B` `CosyVoice-300M` `CosyVoice-300M-SFT` `CosyVoice-300M-Instruct` model and `CosyVoice-ttsfrd` resource.
