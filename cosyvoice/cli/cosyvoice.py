@@ -22,6 +22,7 @@ from cosyvoice.cli.frontend import CosyVoiceFrontEnd
 from cosyvoice.cli.model import CosyVoiceModel, CosyVoice2Model, CosyVoice3Model
 from cosyvoice.utils.file_utils import logging
 from cosyvoice.utils.class_utils import get_model_type
+from cosyvoice.utils.device import get_preferred_device, has_accelerator, supports_trt, supports_vllm
 
 
 class CosyVoice:
@@ -29,6 +30,7 @@ class CosyVoice:
     def __init__(self, model_dir, load_jit=False, load_trt=False, fp16=False, trt_concurrent=1):
         self.model_dir = model_dir
         self.fp16 = fp16
+        self.device = get_preferred_device()
         if not os.path.exists(model_dir):
             model_dir = snapshot_download(model_dir)
         hyper_yaml_path = '{}/cosyvoice.yaml'.format(model_dir)
@@ -44,9 +46,12 @@ class CosyVoice:
                                           '{}/spk2info.pt'.format(model_dir),
                                           configs['allowed_special'])
         self.sample_rate = configs['sample_rate']
-        if torch.cuda.is_available() is False and (load_jit is True or load_trt is True or fp16 is True):
+        if has_accelerator() is False and (load_jit is True or load_trt is True or fp16 is True):
             load_jit, load_trt, fp16 = False, False, False
-            logging.warning('no cuda device, set load_jit/load_trt/fp16 to False')
+            logging.warning('no accelerator device, set load_jit/load_trt/fp16 to False')
+        if supports_trt(self.device) is False and load_trt is True:
+            load_trt = False
+            logging.warning('TensorRT requires CUDA, set load_trt to False')
         self.model = CosyVoiceModel(configs['llm'], configs['flow'], configs['hift'], fp16)
         self.model.load('{}/llm.pt'.format(model_dir),
                         '{}/flow.pt'.format(model_dir),
@@ -141,6 +146,7 @@ class CosyVoice2(CosyVoice):
     def __init__(self, model_dir, load_jit=False, load_trt=False, load_vllm=False, fp16=False, trt_concurrent=1):
         self.model_dir = model_dir
         self.fp16 = fp16
+        self.device = get_preferred_device()
         if not os.path.exists(model_dir):
             model_dir = snapshot_download(model_dir)
         hyper_yaml_path = '{}/cosyvoice2.yaml'.format(model_dir)
@@ -156,9 +162,15 @@ class CosyVoice2(CosyVoice):
                                           '{}/spk2info.pt'.format(model_dir),
                                           configs['allowed_special'])
         self.sample_rate = configs['sample_rate']
-        if torch.cuda.is_available() is False and (load_jit is True or load_trt is True or load_vllm is True or fp16 is True):
+        if has_accelerator() is False and (load_jit is True or load_trt is True or load_vllm is True or fp16 is True):
             load_jit, load_trt, load_vllm, fp16 = False, False, False, False
-            logging.warning('no cuda device, set load_jit/load_trt/load_vllm/fp16 to False')
+            logging.warning('no accelerator device, set load_jit/load_trt/load_vllm/fp16 to False')
+        if supports_trt(self.device) is False and load_trt is True:
+            load_trt = False
+            logging.warning('TensorRT requires CUDA, set load_trt to False')
+        if supports_vllm(self.device) is False and load_vllm is True:
+            load_vllm = False
+            logging.warning('vLLM support in this workspace is limited to CUDA, set load_vllm to False')
         self.model = CosyVoice2Model(configs['llm'], configs['flow'], configs['hift'], fp16)
         self.model.load('{}/llm.pt'.format(model_dir),
                         '{}/flow.pt'.format(model_dir),
@@ -191,6 +203,7 @@ class CosyVoice3(CosyVoice2):
     def __init__(self, model_dir, load_trt=False, load_vllm=False, fp16=False, trt_concurrent=1):
         self.model_dir = model_dir
         self.fp16 = fp16
+        self.device = get_preferred_device()
         if not os.path.exists(model_dir):
             model_dir = snapshot_download(model_dir)
         hyper_yaml_path = '{}/cosyvoice3.yaml'.format(model_dir)
@@ -206,9 +219,15 @@ class CosyVoice3(CosyVoice2):
                                           '{}/spk2info.pt'.format(model_dir),
                                           configs['allowed_special'])
         self.sample_rate = configs['sample_rate']
-        if torch.cuda.is_available() is False and (load_trt is True or fp16 is True):
+        if has_accelerator() is False and (load_trt is True or fp16 is True):
             load_trt, fp16 = False, False
-            logging.warning('no cuda device, set load_trt/fp16 to False')
+            logging.warning('no accelerator device, set load_trt/fp16 to False')
+        if supports_trt(self.device) is False and load_trt is True:
+            load_trt = False
+            logging.warning('TensorRT requires CUDA, set load_trt to False')
+        if supports_vllm(self.device) is False and load_vllm is True:
+            load_vllm = False
+            logging.warning('vLLM support in this workspace is limited to CUDA, set load_vllm to False')
         self.model = CosyVoice3Model(configs['llm'], configs['flow'], configs['hift'], fp16)
         self.model.load('{}/llm.pt'.format(model_dir),
                         '{}/flow.pt'.format(model_dir),
